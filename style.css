@@ -414,3 +414,24 @@ header nav button{flex:none}
 /* phone: the page header scrolls away and the bar stays at the top (claude.ai's own round chat button sits bottom right) */
 @media(max-width:620px){body:has(.lbar) header{position:static}.lbar{top:0;justify-content:space-between;padding:3px 8px}.lbs{flex:0}}
 @media print{.lbar,.lside{display:none}}
+
+/* picture box and teaching cards (27 Dec 2026, order 29) */
+.f2-vis{display:grid;gap:12px;margin:0 0 20px}.vis{background:var(--panel2);border-radius:10px;padding:14px 16px}
+.vis h4,.f2-abbr h4{margin:0 0 8px;font:700 15px var(--f-d)}.vis .fnote{margin:8px 0 0}.vis .credit,.vsrc{color:var(--ink3);font-size:12.5px}.vsrc{margin:4px 0 0}
+.vimg{border:0;background:none;max-width:480px;margin:0 auto}.vimg svg.vfig{min-width:0;width:100%}
+.vfig text{font:15px var(--f-b);fill:var(--ink)}.vfig .vt{fill:var(--ink2);font-size:14px}.vfig .vl,.vfig .vla,.vfig .vlb,.vfig .vln{font-weight:700}
+.vfig .vla{fill:var(--accent)}.vfig .vlb{fill:var(--amber)}
+.vx{fill:none;stroke:var(--ink3);stroke-width:1.5}.vah{fill:var(--ink3)}.va,.vad,.vb,.vbd,.vn{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.va,.vad{stroke:var(--accent)}.vb,.vbd{stroke:var(--amber)}.vn{stroke:var(--ink)}.vad,.vbd{stroke-dasharray:8 6}
+.vd{fill:none;stroke:var(--ink3);stroke-width:1;stroke-dasharray:3 4}.vsv{stroke:var(--ink2);stroke-width:3}
+.vp{fill:var(--accent)}.vpb{fill:var(--amber)}.vp,.vpb{stroke:var(--panel2);stroke-width:1.5}.vpo{fill:var(--panel2);stroke:var(--accent);stroke-width:2}
+.vbx{fill:var(--panel);stroke:var(--ink3);stroke-width:1.5}.vbx.hot{fill:var(--amber-soft);stroke:var(--amber)}.vnn{fill:var(--accent)}.vfig .vnt{fill:var(--on-accent);font-weight:700;font-size:14px}
+.eqr{margin:0 0 12px}.eqm{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font:500 20px/1.35 var(--f-s)}.eqm b{font-weight:700}.eqr small{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.fr2{display:inline-grid;text-align:center}.fr2 i{font-style:normal;padding:0 6px}.fr2 i:first-child{border-bottom:1.5px solid currentColor}
+.eql,.f2-abbr dl{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:3px 18px;font-size:14px}.eql div,.f2-abbr dl div{display:flex;gap:8px}
+.eql dt,.f2-abbr dt{flex:none;min-width:52px;font-weight:700}.eql dd,.f2-abbr dd{margin:0;color:var(--ink2)}
+.vtab{width:100%;border-collapse:collapse;font-size:14px}.vtab th,.vtab td{padding:7px 5px;text-align:start;vertical-align:top;border-top:1px solid var(--line)}.vtab thead th{border-top:0;color:var(--ink2);font-weight:600;font-size:13px}.vtab tbody th{font-weight:700}
+.vlist{margin:0;padding:0 0 0 22px;display:grid;gap:10px;font-size:15px}.vlist li::marker{font-weight:700;color:var(--accent)}.vlist span{display:block}.vlist .vx2{color:var(--ink2);font-size:14px}.vlist.plain{padding:0;list-style:none}
+.f2-h3.know{margin:14px 0 10px}.f2-recs.know li{display:block}.f2-recs.know .vb{display:inline-block;width:auto;padding:0 10px;margin-right:2px}.f2-recs.know small{margin-top:1px}
+.f2-abbr{border-top:1px solid var(--line);padding:12px 0 14px}.f2-abbr dl{font-size:13.5px}
+@media (max-width:620px){.vis{padding:12px}.vtab{font-size:13px}.vtab th,.vtab td{padding:6px 3px}.vtab thead th{font-size:12px}.eqm{font-size:18px}}

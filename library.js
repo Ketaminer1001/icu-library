@@ -105,7 +105,8 @@ function bind(){const A=app();if(FL)bindFlags(A);
   A.querySelectorAll('[data-ltab]').forEach(b=>b.onclick=()=>{LV.tab=b.dataset.ltab;view()});
   const s=A.querySelector('#lsearch');if(s)s.oninput=()=>{LV.q=s.value;const p=s.selectionStart;view();const n=app().querySelector('#lsearch');n.focus();n.setSelectionRange(p,p)}}
 
-const cardText=c=>[c.title,c.q,c.bottom,c.headline||'',...c.numbers.flat(),...c.recs.map(r=>r.text),...(c.compare||[]).map(r=>r.text),...(c.pearls||[]),...(c.timeline||[]).map(e=>e.label),c.cls||'',...(c.doses||[]).flatMap(d=>[d.use,d.dose,d.note||'']),...(c.mech||[]),...(c.harms||[]),...(c.monitor||[]),...(c.stop||[])].join(' ').toLowerCase();
+const visText=v=>typeof v==='string'?[v]:v&&typeof v==='object'?Object.entries(v).flatMap(([k,x])=>['type','src','credit','id','kind'].includes(k)?[]:visText(x)):[];
+const cardText=c=>[c.title,c.q,c.bottom,c.headline||'',...visText(c.visuals||[]),...(c.abbr||[]).flat(),...c.recs.map(r=>r.lead||''),...c.numbers.flat(),...c.recs.map(r=>r.text),...(c.compare||[]).map(r=>r.text),...(c.pearls||[]),...(c.timeline||[]).map(e=>e.label),c.cls||'',...(c.doses||[]).flatMap(d=>[d.use,d.dose,d.note||'']),...(c.mech||[]),...(c.harms||[]),...(c.monitor||[]),...(c.stop||[])].join(' ').toLowerCase();
 function view(st){if(st){LV.topic=st.topic||null;LV.card=st.card||null}
   if(!LIB.topics.length){app().innerHTML='<h2>Library</h2><p class="panel empty">The library could not be loaded.</p>';return}
   if(LV.card&&LIBM[LV.card])return libCard(LIBM[LV.card]);
@@ -174,6 +175,19 @@ function trialBoxHtml(B){const t=ctx.TRM[B.id];if(!t)return '';const yr=t.year?'
   return `<div class="f2-trial"><div class="tb-h"><button class="tlb" data-trial="${esc(B.id)}"><b>${esc(nm)}${esc(yr)}</b></button>${t.n?`<span class="tb-n">n = ${esc(Number(t.n).toLocaleString('en-GB'))}</span>`:''}<span class="vpill ${TN[B.tone]||'same'}">${esc(B.verdict)}</span></div>
    <div class="tb-bars">${B.arms.map(([l,p])=>`<span class="tb-l">${esc(l)}</span><span class="tb-t"><i style="width:${Math.min(100,+p)}%"></i></span><b>${esc(p)}%</b>`).join('')}</div>
    <p class="tb-o">${esc(B.out)} · ${esc(B.ratio)}</p></div>`}
+/* ---- picture box and teaching cards (order 29, 27 Dec 2026): card fields `visuals` and `layout:'know'`.
+   visuals: {type:'eq',title,rows:[{l,r:[text|{n,d}],s}],legend:[[symbol,meaning]],note} | {type:'fig',...resolved picture} | {type:'flow',title,steps}
+   | {type:'table',title,cols,rows,note} | {type:'list',title,items:[{h,t,x}],note}. They do not count toward the card's length limits. */
+function eqHtml(v){const tk=x=>typeof x==='string'?`<span>${esc(x)}</span>`:`<span class="fr2"><i>${esc(x.n)}</i><i>${esc(x.d)}</i></span>`;
+  return `${v.rows.map(r=>`<div class="eqr"><div class="eqm"><b>${esc(r.l)}</b><span>=</span>${r.r.map(tk).join('')}</div>${r.s?`<small>${esc(r.s)}</small>`:''}</div>`).join('')}${v.legend?`<dl class="eql">${v.legend.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}`}
+const shortSrc=k=>esc(libSrc(k).replace(/ \(.*$/,'').replace(/, Ch \d+ .*$/,''));
+function visHtml(v){const note=v.note?`<p class="fnote">${esc(v.note)}</p>`:'',src=v.src2?`<p class="vsrc">${[...new Set(v.src2.map(shortSrc))].join(' · ')}</p>`:'';let b='';
+  if(v.type==='fig')return `<div class="vis"><h4>${esc(v.title)}</h4><div class="vimg qimg" data-src="${esc(v.src)}" data-alt="${esc(v.alt)}" role="img" aria-label="${esc(v.alt)}"></div><p class="fnote">${esc(v.caption)}. <span class="credit">${esc(v.credit)}</span></p>${src}</div>`;
+  if(v.type==='eq')b=eqHtml(v);if(v.type==='flow')b=flowHtml(v);
+  if(v.type==='table')b=`<table class="vtab"><thead><tr>${v.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${esc(x)}</td>`:`<th>${esc(x)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if(v.type==='list')b=`<ol class="vlist${v.plain?' plain':''}">${v.items.map(x=>`<li><b>${esc(x.h)}</b>${x.t?`<span>${esc(x.t)}</span>`:''}${x.x?`<span class="vx2">${esc(x.x)}</span>`:''}</li>`).join('')}</ol>`;
+  return `<div class="vis"><h4>${esc(v.title)}</h4>${b}${note}${src}</div>`}
+const knowHtml=c=>`<ul class="f2-recs know">${c.recs.map(r=>{const v=VB[r.verb];return `<li><span>${r.verb!=='note'?`<span class="vb ${v[1]}">${v[0]}</span> `:''}${r.lead?`<b>${esc(r.lead)}.</b> `:''}${esc(r.text)}${r.strength?` <span class="tag">${esc(r.strength)}</span>`:''}<small>${[...new Set([r.src,...(r.also||[])].map(shortSrc))].join(' · ')}</small></span></li>`}).join('')}</ul>`;
 function det(title,summary,body,open){return `<details class="f2-row"${open?' open':''}><summary><span class="rt">${esc(title)}</span>${summary}</summary><div class="rb">${body}</div></details>`}
 function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null;const i=T.cards.indexOf(c.id);
   const STR={weak:'weak recommendation','good practice':'good practice statement'};const S=T.system||{c:'#3B4A5C',tint:'#D8E0EA',name:'',icon:''};
@@ -183,7 +197,7 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
   const recs=`<ul class="f2-recs">${c.recs.map(r=>{const v=VB[r.verb]||VB.do;return `<li><span class="vb ${v[1]}">${v[0]}</span><span>${esc(r.text)}${r.strength?` <span class="tag">${esc(STR[r.strength]||r.strength)}</span>`:''}${r.src!==main?`<small>${esc(libSrc(r.src))}</small>`:''}</span></li>`}).join('')}</ul>`;
   const nT=c.forest?c.forest.groups.reduce((t,g)=>t+g.rows.length,0):0;const cnum=n=>`<span class="rs">${n}</span>`;
   const rows=[
-   c.changed?det('What changed since 2021',`<span class="cpill${/unchanged/i.test(c.changed.pill||'')?' same':''}">${esc(c.changed.pill||'Changed')}</span>`,`<div class="chg2"><div class="panel pad"><span class="sublbl">${esc(chgLbl(c))} 2021</span>${esc(c.changed.from)}</div><div class="arrow">→</div><div class="panel pad now"><span class="sublbl">${esc(chgLbl(c))} 2025</span>${esc(c.changed.to)}</div></div>`):'',
+   c.changed?det('What changed since '+(c.changed.y0||'2021'),`<span class="cpill${/unchanged/i.test(c.changed.pill||'')?' same':''}">${esc(c.changed.pill||'Changed')}</span>`,`<div class="chg2"><div class="panel pad"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y0||'2021')}</span>${esc(c.changed.from)}</div><div class="arrow">→</div><div class="panel pad now"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y1||'2025')}</span>${esc(c.changed.to)}</div></div>`):'',
    c.compare&&c.compare.length?det('AHA and the textbooks',cnum(c.compare.length+' source'+(c.compare.length===1?'':'s')),`<ul class="recs cmp">${c.compare.map(r=>`<li>${esc(r.text)}<small>${esc(libSrc(r.src))}</small></li>`).join('')}</ul>`):'',
    det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`),
    c.timeline?det('How the evidence developed',cnum(c.timeline.length+' steps'),`${timelineHtml(c.timeline)}<p class="fnote">Tap a trial to see its numbers and limitations.</p>`):'',
@@ -199,9 +213,11 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
    <div class="f2-body"><p class="f2-bottom"><span class="sublbl">${esc(c.title)}</span>${esc(c.bottom)}</p>
     ${c.flow?`<h3 class="f2-h3">Decision pathway</h3><div class="f2-panel">${flowHtml(c.flow)}</div>`:''}
     ${c.windows?`<h3 class="f2-h3">When each test counts</h3><div class="f2-panel">${windowsHtml(c.windows)}<p class="fnote">Bars show when the sign can be used; conclusions only at the assessment at ≥ 72 h.</p></div>`:''}
-    <div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}
+    ${(c.visuals||[]).length?`<div class="f2-vis">${c.visuals.map(visHtml).join('')}</div>`:''}
+    ${c.layout==='know'?`<h3 class="f2-h3 know">What to know</h3>${knowHtml(c)}`:`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
     ${c.figure&&c.figure.length?`<h3 class="f2-h3 f2-figh">On the monitor</h3><div class="f2-panel f2-figs">${c.figure.map(f=>Fig.html(f,'card')).join('')}</div>`:''}
-    ${c.trialbox?trialBoxHtml(c.trialbox):''}</div>
+    ${c.trialbox?trialBoxHtml(c.trialbox):''}
+    ${c.abbr&&c.abbr.length?`<div class="f2-abbr"><h4>Short forms on this card</h4><dl>${c.abbr.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`:''}</div>
    <div class="f2-rows">${rows}</div>
    ${(c.see||[]).some(k=>LIBM[k])?`<p class="f2-see"><span class="sublbl">See also</span>${c.see.filter(k=>LIBM[k]).map(k=>`<button class="qref" data-lcard="${esc(k)}">${esc(LIBM[k].title)}</button>`).join('')}</p>`:''}
    <p class="f2-src">Sources: ${c.sources.map(k=>esc(libSrc(k))).join(' · ')}.</p>
