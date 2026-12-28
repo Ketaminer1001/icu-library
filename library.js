@@ -169,7 +169,7 @@ function nlHtml(N,narrow){const W=narrow?400:660,Y=124,fs=narrow?16:13,cw=fs*.58
 /* a symbol unit (%, ×) sits on the number at the same size and weight; a word unit (mmHg, mL/min) stays small beside it */
 const SYMU=new Set(['%','×','‰']);
 const kvu=k=>k.u?(SYMU.has(k.u)?`<span class="nw">${esc(k.v)}${esc(k.u)}</span>`:`<span class="nw">${esc(k.v)}</span> <small>${esc(k.u)}</small>`):esc(k.v);
-function keyHtml(K){const m=K.main;return `<div class="f2-keys n${1+(K.side||[]).length}"><div class="kb main"><span class="kl">${esc(m.l)}</span><span class="kv">${kvu(m)}</span>${m.sub?`<span class="ks">${esc(m.sub)}</span>`:''}</div>${(K.side||[]).map(k=>`<div class="kb"><span class="kl">${esc(k.l)}</span><span class="kv">${kvu(k)}</span>${k.sub?`<span class="ks">${esc(k.sub)}</span>`:''}</div>`).join('')}</div>`}
+function keyHtml(K){const m=K.main;return `<div class="f2-keys n${1+(K.side||[]).length}"><div class="kb main"><span class="kl">${esc(m.l)}</span><span class="kv">${kvu(m)}</span>${m.sub?`<span class="ks">${esc(m.sub)}</span>`:''}</div>${(K.side||[]).map(k=>`<div class="kb"><span class="kl">${esc(k.l)}</span><span class="kv${String(k.v).split(/[ -]/).some(w=>w.length>9)?' long':''}">${kvu(k)}</span>${k.sub?`<span class="ks">${esc(k.sub)}</span>`:''}</div>`).join('')}</div>`}
 function trialBoxHtml(B){const t=ctx.TRM[B.id];if(!t)return '';const yr=t.year?' '+t.year:'';const nm=(t.label||B.id).split(' (')[0];
   const TN={same:'same',better:'better',worse:'worse'};
   return `<div class="f2-trial"><div class="tb-h"><button class="tlb" data-trial="${esc(B.id)}"><b>${esc(nm)}${esc(yr)}</b></button>${t.n?`<span class="tb-n">n = ${esc(Number(t.n).toLocaleString('en-GB'))}</span>`:''}<span class="vpill ${TN[B.tone]||'same'}">${esc(B.verdict)}</span></div>
@@ -184,10 +184,10 @@ const shortSrc=k=>esc(libSrc(k).replace(/ \(.*$/,'').replace(/, Ch \d+ .*$/,''))
 function visHtml(v){const note=v.note?`<p class="fnote">${esc(v.note)}</p>`:'',src=v.src2?`<p class="vsrc">${[...new Set(v.src2.map(shortSrc))].join(' · ')}</p>`:'';let b='';
   if(v.type==='fig')return `<div class="vis"><h4>${esc(v.title)}</h4><div class="vimg qimg" data-src="${esc(v.src)}" data-alt="${esc(v.alt)}" role="img" aria-label="${esc(v.alt)}"></div><p class="fnote">${esc(v.caption)}. <span class="credit">${esc(v.credit)}</span></p>${src}</div>`;
   if(v.type==='eq')b=eqHtml(v);if(v.type==='flow')b=flowHtml(v);
-  if(v.type==='table')b=`<table class="vtab"><thead><tr>${v.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${esc(x)}</td>`:`<th>${esc(x)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if(v.type==='table')b=`<table class="vtab${v.cols.length>4?' w5':''}"><thead><tr>${v.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${esc(x)}</td>`:`<th>${esc(x)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
   if(v.type==='list')b=`<ol class="vlist${v.plain?' plain':''}">${v.items.map(x=>`<li><b>${esc(x.h)}</b>${x.t?`<span>${esc(x.t)}</span>`:''}${x.x?`<span class="vx2">${esc(x.x)}</span>`:''}</li>`).join('')}</ol>`;
   return `<div class="vis"><h4>${esc(v.title)}</h4>${b}${note}${src}</div>`}
-const knowHtml=c=>`<ul class="f2-recs know">${c.recs.map(r=>{const v=VB[r.verb];return `<li><span>${r.verb!=='note'?`<span class="vb ${v[1]}">${v[0]}</span> `:''}${r.lead?`<b>${esc(r.lead)}.</b> `:''}${esc(r.text)}${r.strength?` <span class="tag">${esc(r.strength)}</span>`:''}<small>${[...new Set([r.src,...(r.also||[])].map(shortSrc))].join(' · ')}</small></span></li>`}).join('')}</ul>`;
+const knowHtml=L=>`<ul class="f2-recs know">${L.map(r=>{const v=VB[r.verb];return `<li><span>${r.verb!=='note'?`<span class="vb ${v[1]}">${v[0]}</span> `:''}${r.lead?`<b>${esc(r.lead)}.</b> `:''}${esc(r.text)}${r.strength?` <span class="tag">${esc(r.strength)}</span>`:''}<small>${[...new Set([r.src,...(r.also||[])].map(shortSrc))].join(' · ')}</small></span></li>`}).join('')}</ul>`;
 function det(title,summary,body,open){return `<details class="f2-row"${open?' open':''}><summary><span class="rt">${esc(title)}</span>${summary}</summary><div class="rb">${body}</div></details>`}
 function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null;const i=T.cards.indexOf(c.id);
   const STR={weak:'weak recommendation','good practice':'good practice statement'};const S=T.system||{c:'#3B4A5C',tint:'#D8E0EA',name:'',icon:''};
@@ -198,7 +198,7 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
   const nT=c.forest?c.forest.groups.reduce((t,g)=>t+g.rows.length,0):0;const cnum=n=>`<span class="rs">${n}</span>`;
   const rows=[
    c.changed?det('What changed since '+(c.changed.y0||'2021'),`<span class="cpill${/unchanged/i.test(c.changed.pill||'')?' same':''}">${esc(c.changed.pill||'Changed')}</span>`,`<div class="chg2"><div class="panel pad"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y0||'2021')}</span>${esc(c.changed.from)}</div><div class="arrow">→</div><div class="panel pad now"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y1||'2025')}</span>${esc(c.changed.to)}</div></div>`):'',
-   c.compare&&c.compare.length?det('AHA and the textbooks',cnum(c.compare.length+' source'+(c.compare.length===1?'':'s')),`<ul class="recs cmp">${c.compare.map(r=>`<li>${esc(r.text)}<small>${esc(libSrc(r.src))}</small></li>`).join('')}</ul>`):'',
+   c.compare&&c.compare.length?det('Other sources',cnum(c.compare.length+' source'+(c.compare.length===1?'':'s')),`<ul class="recs cmp">${c.compare.map(r=>`<li>${esc(r.text)}<small>${esc(libSrc(r.src))}</small></li>`).join('')}</ul>`):'',
    det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`),
    c.timeline?det('How the evidence developed',cnum(c.timeline.length+' steps'),`${timelineHtml(c.timeline)}<p class="fnote">Tap a trial to see its numbers and limitations.</p>`):'',
    c.forest?det('The trials side by side',cnum(nT+' result'+(nT===1?'':'s')),forestHtml(c.forest)):'',
@@ -214,7 +214,7 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
     ${c.flow?`<h3 class="f2-h3">Decision pathway</h3><div class="f2-panel">${flowHtml(c.flow)}</div>`:''}
     ${c.windows?`<h3 class="f2-h3">When each test counts</h3><div class="f2-panel">${windowsHtml(c.windows)}<p class="fnote">Bars show when the sign can be used; conclusions only at the assessment at ≥ 72 h.</p></div>`:''}
     ${(c.visuals||[]).length?`<div class="f2-vis">${c.visuals.map(visHtml).join('')}</div>`:''}
-    ${c.layout==='know'?`<h3 class="f2-h3 know">What to know</h3>${knowHtml(c)}`:`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
+    ${c.layout==='know'?(c.split?[['What the guidelines say',c.recs.filter(r=>r.g)],['Other sources',c.recs.filter(r=>!r.g)]]:[['What to know',c.recs]]).filter(x=>x[1].length).map(([h,L])=>`<h3 class="f2-h3 know">${h}</h3>${knowHtml(L)}`).join(''):`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
     ${c.figure&&c.figure.length?`<h3 class="f2-h3 f2-figh">On the monitor</h3><div class="f2-panel f2-figs">${c.figure.map(f=>Fig.html(f,'card')).join('')}</div>`:''}
     ${c.trialbox?trialBoxHtml(c.trialbox):''}
     ${c.abbr&&c.abbr.length?`<div class="f2-abbr"><h4>Short forms on this card</h4><dl>${c.abbr.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`:''}</div>

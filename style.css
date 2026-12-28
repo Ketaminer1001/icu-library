@@ -434,4 +434,5 @@ header nav button{flex:none}
 .vlist{margin:0;padding:0 0 0 22px;display:grid;gap:10px;font-size:15px}.vlist li::marker{font-weight:700;color:var(--accent)}.vlist span{display:block}.vlist .vx2{color:var(--ink2);font-size:14px}.vlist.plain{padding:0;list-style:none}
 .f2-h3.know{margin:14px 0 10px}.f2-recs.know li{display:block}.f2-recs.know .vb{display:inline-block;width:auto;padding:0 10px;margin-right:2px}.f2-recs.know small{margin-top:1px}
 .f2-abbr{border-top:1px solid var(--line);padding:12px 0 14px}.f2-abbr dl{font-size:13.5px}
-@media (max-width:620px){.vis{padding:12px}.vtab{font-size:13px}.vtab th,.vtab td{padding:6px 3px}.vtab thead th{font-size:12px}.eqm{font-size:18px}}
+@media (max-width:620px){.vis{padding:12px}.vtab{font-size:13px}.vtab th,.vtab td{padding:6px 3px}.vtab thead th{font-size:12px}.eqm{font-size:18px}.vtab.w5{font-size:12px}.vtab.w5 th,.vtab.w5 td{padding:5px 2px;overflow-wrap:anywhere}.vtab.w5 thead th{font-size:11px}}
+.f2-keys .kb .kv.long{font-size:15px;overflow-wrap:normal}
