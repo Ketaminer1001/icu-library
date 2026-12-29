@@ -321,25 +321,28 @@ function rnav(c,T){const i=T.cards.indexOf(c.id),S=T.kind==='drugs'?[T]:topics()
 function shelfHtml(){const row=(t,ids)=>ids.length?`<div class="lshelf"><b>${t}</b><div class="chips">${ids.map(id=>`<button class="chip" data-lcard="${esc(id)}">${esc(LIBM[id].title)}</button>`).join('')}</div></div>`:'';const F=FV.all();
   return row('Favourites',Object.keys(F).filter(id=>LIBM[id]).sort((a,b)=>F[b]-F[a]))+row('Recently viewed',RECENT.filter(id=>LIBM[id]).slice(0,6))}
 
-/* ---- word links: the first mention of a term on a card links to the card about it, with a preview. Added when the card is drawn,
-   so library.json never changes. TERMS is chosen by hand: [card, pattern, words just before it that rule it out, cards where the word means something else]. */
-const TERMS=[['DR-PROP','propofol'],['DR-NORA','noradrenaline|norepinephrine',null,['DR-DEX']],['DR-FENT','fentanyl'],['DR-MIDA','midazolam'],['DR-DEX','dexmedetomidine'],['DR-FURO','furosemide'],
- ['DR-PIPT','piperacillin[-–\\/ ]tazobactam|pip-taz'],['DR-HEP','(?:unfractionated |low[- ]molecular[- ]weight )?heparin(?![-–])|enoxaparin|LMWH|UFH',/contaminated $/i,['CA-MEAS']],
- ['DR-PPI','proton[- ]pump inhibitors?|omeprazole|pantoprazole|PPIs?'],['DR-INS','insulin(?! (?:lack|resistance|secretion|sensitivity|release))',null,['KA-PHYS','KA-LOW']],['DR-AMIO','amiodarone'],
- ['DR-VASO','vasopressin(?! (?:receptor|deficiency|release|levels))|argipressin',/(?:lysine-|arginine |endogenous )$/i,['NA-DX','NA-LIMIT']],['DR-KET','ketamine'],['DR-ROC','rocuronium|sugammadex'],
- ['DR-VANC','vancomycin',/(?:oral|enteral|rectal) $/i,['OI-BSI']],['DR-MERO','meropenem(?![-–])'],['DR-ADR','adrenaline|epinephrine',null,['DR-DEX']],['DR-DOBU','dobutamine'],['DR-HC','hydrocortisone'],['DR-LEV','levetiracetam']];
-const TRX=new RegExp('(?:'+TERMS.map(t=>'('+t[1]+')').join('|')+')(?![\\p{L}\\d])','giu');
-function linkWords(id){const root=app().querySelector('article.f2');if(!root)return;const done=new Set([id]);
-  const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.f2-open,.f2-keys,.f2-abbr,.f2-src,.f2-foot,.f2-see,.cflag,summary,button,a,svg,small,h3,.tag,.vb,.srcpill,.sublbl,[data-lcard],[data-trial]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+/* ---- word links: the first mention of a term links to the card about it, with a preview. Added when the text is drawn, so the card texts
+   never change. The list is LIB.links, made by the build from navlinks/terms.py: {caps:[short forms that count only in capitals],
+   terms:[{p: pattern, c:[card, second card..], pre: words just before it that rule it out, skip:[cards where the word means something else]}]}.
+   Every change of cards is followed by a review of that list (order 42; the build stops until it is done). */
+let LK=null,LKof=null;
+function links(){if(LKof===LIB)return LK;LKof=LIB;const D=LIB.links;LK=null;if(!D||!D.terms.length)return LK;
+  LK={caps:new Set(D.caps),t:D.terms.map(t=>({c:t.c.filter(k=>LIBM[k]),pre:t.pre?new RegExp(t.pre,'i'):null,skip:t.skip||[]})),rx:new RegExp('(?:'+D.terms.map(t=>'('+t.p+')').join('|')+')(?![\\p{L}\\d])','giu')};return LK}
+function linkText(roots,id,no,qid){const K=links();if(!K)return;const done=new Set();
+  for(const root of roots){const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(no)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const N=[];while(W.nextNode())N.push(W.currentNode);
-  for(const n of N){const s=n.data;let at=0,fr=null;TRX.lastIndex=0;let m;while((m=TRX.exec(s))){const T=TERMS[m.slice(1).findIndex(x=>x!=null)],pre=s.slice(0,m.index);
-      if(/[\p{L}\d]$/u.test(pre)||/[\p{L}][-–]$/u.test(pre)||(T[2]&&T[2].test(pre))||(T[3]&&T[3].includes(id))||done.has(T[0])||!LIBM[T[0]])continue;done.add(T[0]);fr=fr||document.createDocumentFragment();
-      fr.append(s.slice(at,m.index));const a=document.createElement('a');a.className='lw';a.href='#'+T[0];a.dataset.lw=T[0];a.textContent=m[0];fr.append(a);at=m.index+m[0].length}
-    if(fr){fr.append(s.slice(at));n.replaceWith(fr)}}}
+  for(const n of N){const s=n.data;let at=0,fr=null;K.rx.lastIndex=0;let m;while((m=K.rx.exec(s))){const T=K.t[m.slice(1).findIndex(x=>x!=null)],pre=s.slice(0,m.index),U=m[0].toUpperCase();
+      if(!T.c.length||(K.caps.has(U)&&m[0]!==U)||/[\p{L}\d]$/u.test(pre)||/[\p{L}][-–]$/u.test(pre)||(T.pre&&T.pre.test(pre))||T.skip.includes(id)||T.skip.includes(qid)||T.c.includes(id)||done.has(T.c[0]))continue;done.add(T.c[0]);fr=fr||document.createDocumentFragment();
+      fr.append(s.slice(at,m.index));const a=document.createElement('a');a.className='lw';a.href='#'+T.c[0];a.dataset.lw=T.c[0];if(T.c.length>1)a.dataset.lws=T.c.join(',');a.textContent=m[0];fr.append(a);at=m.index+m[0].length}
+    if(fr){fr.append(s.slice(at));n.replaceWith(fr)}}}}
+function linkWords(id){const root=app().querySelector('article.f2');if(root)linkText([root],id,'.f2-open,.f2-keys,.f2-abbr,.cnote,.ds,.vsrc,.credit,.vis h4,.f2-src,.f2-foot,.f2-see,.cflag,summary,button,a,svg,small,h3,.tag,.vb,.srcpill,.sublbl,[data-lcard],[data-trial]')}
+/* quiz: the explanation of an answered question (never the question itself). Questions on children get no links: the cards are about adults. */
+function linkQuiz(){for(const w of document.querySelectorAll('.why[data-lq]:not([data-lk])')){w.dataset.lk='1';if(w.dataset.ch==='S7')continue;const t=w.nextElementSibling;linkText([w,...(t&&t.classList.contains('take')?[t]:[])],w.dataset.lq||'','b,em,a,button,svg',w.dataset.id)}}
+if(Q)new MutationObserver(linkQuiz).observe(document.documentElement,{childList:true,subtree:true});
 let PV=null,pvT=0,ptr='mouse';
 function hidePrev(){clearTimeout(pvT);if(PV){PV.remove();PV=null}}
-function showPrev(a){const c=LIBM[a.dataset.lw];if(!c||PV&&PV.for===a)return;hidePrev();const k=c.key&&c.key.main;const d=document.createElement('div');d.className='lprev';d.setAttribute('role','group');d.setAttribute('aria-label','Preview: '+c.title);
-  d.innerHTML=`<b class="lpk">${esc(c.title)}</b><p class="lph">${esc(c.headline||c.title)}</p>${k?`<p class="lpn"><span>${esc(k.l)}</span> <b>${kvu(k)}</b></p>`:''}<p>${esc(c.bottom)}</p><button type="button" class="btn sm" data-lcard="${esc(c.id)}">Open the card</button>`;
+function showPrev(a){const c=LIBM[a.dataset.lw];if(!c||PV&&PV.for===a)return;hidePrev();const k=c.key&&c.key.main,more=(a.dataset.lws||'').split(',').map(x=>LIBM[x]).filter(Boolean);const d=document.createElement('div');d.className='lprev';d.setAttribute('role','group');d.setAttribute('aria-label','Preview: '+c.title);
+  d.innerHTML=more.length>1?`<b class="lpk">${more.length} cards on “${esc(a.textContent)}”</b>${more.map(x=>`<button type="button" class="lpm" data-lcard="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc(x.headline||'')}</span></button>`).join('')}`:`<b class="lpk">${esc(c.title)}</b><p class="lph">${esc(c.headline||c.title)}</p>${k?`<p class="lpn"><span>${esc(k.l)}</span> <b>${kvu(k)}</b></p>`:''}<p>${esc(c.bottom)}</p><button type="button" class="btn sm" data-lcard="${esc(c.id)}">Open the card</button>`;
   document.body.appendChild(d);PV=d;d.for=a;const r=a.getClientRects()[0]||a.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,H=innerHeight,top=(document.querySelector('header')||{}).offsetHeight||0;
   d.style.left=Math.max(8,Math.min(r.left,document.documentElement.clientWidth-w-8))+'px';const below=r.bottom+6,above=r.top-h-6;d.style.top=(below+h<H-60||above<top?Math.min(below,Math.max(top,H-h-60)):above)+'px';
   d.onpointerleave=e=>{if(e.pointerType==='mouse')pvT=setTimeout(hidePrev,250)};d.onpointerenter=()=>clearTimeout(pvT)}
@@ -347,11 +350,12 @@ document.addEventListener('pointerdown',e=>{ptr=e.pointerType||'mouse';if(PV&&!P
 document.addEventListener('pointerover',e=>{const a=e.pointerType==='mouse'&&e.target.closest&&e.target.closest('.lw');if(a){clearTimeout(pvT);pvT=setTimeout(()=>showPrev(a),250)}});
 document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&e.target.closest&&e.target.closest('.lw')){clearTimeout(pvT);pvT=setTimeout(hidePrev,250)}});
 document.addEventListener('focusin',e=>{const a=e.target.closest&&e.target.closest('.lw');if(a&&a.matches(':focus-visible'))showPrev(a)});
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.lw');if(!a)return;e.preventDefault();if(e.detail&&ptr!=='mouse'&&!(PV&&PV.for===a)){showPrev(a);return}openCard(a.dataset.lw)});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.lw');if(!a)return;e.preventDefault();if(a.dataset.lws){showPrev(a);if(!e.detail&&PV)PV.querySelector('button').focus();return}
+  if(e.detail&&ptr!=='mouse'&&!(PV&&PV.for===a)){showPrev(a);return}hidePrev();openCard(a.dataset.lw)});
 /* show the page an address names; ch-<chapter> is the home page with that chapter opened */
 function viewAt(h){const c=LIBM[h],t=LIB.topics.find(x=>x.id===h),ch=!c&&!t&&h.startsWith('ch-')?h.slice(3):null;if(c&&RECENT[0]!==h){RECENT=[h,...RECENT.filter(x=>x!==h)].slice(0,20);sset('recent',RECENT)}
   if(ch){OPEN.add('ch:'+ch);LV.q='';LV.tab='topics'}LV.ch=ch;view({topic:c?(topicOf(h)||{}).id:t?h:null,card:c?h:null});
   if(ch&&!want){const d=[...app().querySelectorAll('details[data-k]')].find(x=>x.dataset.k==='ch:'+ch);if(d)want=Math.max(0,d.getBoundingClientRect().top+scrollY-((document.querySelector('header')||{}).offsetHeight||0)-64)}place()}
 
-return {refresh:()=>view(),setLib,view,viewAt,has,place,top:()=>{want=0},cardLink,open,get LIB(){return LIB},get LIBM(){return LIBM}};
+return {refresh:()=>view(),setLib,view,viewAt,has,place,top:()=>{want=0},cardLink,cardOf:cardFor,open,get LIB(){return LIB},get LIBM(){return LIBM}};
 };
