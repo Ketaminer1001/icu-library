@@ -189,6 +189,7 @@ function visHtml(v){const note=v.note?`<p class="fnote">${esc(v.note)}</p>`:'',s
   return `<div class="vis"><h4>${esc(v.title)}</h4>${b}${note}${src}</div>`}
 const knowHtml=L=>`<ul class="f2-recs know">${L.map(r=>{const v=VB[r.verb];return `<li><span>${r.verb!=='note'?`<span class="vb ${v[1]}">${v[0]}</span> `:''}${r.lead?`<b>${esc(r.lead)}${/[?!.]$/.test(r.lead)?'':'.'}</b> `:''}${esc(r.text)}${r.strength?` <span class="tag">${esc(r.strength)}</span>`:''}<small>${[...new Set([r.src,...(r.also||[])].map(shortSrc))].join(' · ')}</small></span></li>`}).join('')}</ul>`;
 function det(title,summary,body,open){return `<details class="f2-row"${open?' open':''}><summary><span class="rt">${esc(title)}</span>${summary}</summary><div class="rb">${body}</div></details>`}
+const abbrHtml=c=>c.abbr&&c.abbr.length?`<div class="f2-abbr"><h4>Short forms on this card</h4><dl>${c.abbr.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`:'';
 function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null;const i=T.cards.indexOf(c.id);
   const STR={weak:'weak recommendation','good practice':'good practice statement'};const S=T.system||{c:'#3B4A5C',tint:'#D8E0EA',name:'',icon:''};
   const cfs=(c.conflicts||[]).map(ctx.conflict).filter(Boolean);const narrow=width()<560;
@@ -217,7 +218,7 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
     ${c.layout==='know'?(c.split?[['What the guidelines say',c.recs.filter(r=>r.g)],['Other sources',c.recs.filter(r=>!r.g)]]:[['What to know',c.recs]]).filter(x=>x[1].length).map(([h,L])=>`<h3 class="f2-h3 know">${h}</h3>${knowHtml(L)}`).join(''):`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
     ${c.figure&&c.figure.length?`<h3 class="f2-h3 f2-figh">On the monitor</h3><div class="f2-panel f2-figs">${c.figure.map(f=>Fig.html(f,'card')).join('')}</div>`:''}
     ${c.trialbox?trialBoxHtml(c.trialbox):''}
-    ${c.abbr&&c.abbr.length?`<div class="f2-abbr"><h4>Short forms on this card</h4><dl>${c.abbr.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`:''}</div>
+    ${abbrHtml(c)}</div>
    <div class="f2-rows">${rows}</div>
    ${(c.see||[]).some(k=>LIBM[k])?`<p class="f2-see"><span class="sublbl">See also</span>${c.see.filter(k=>LIBM[k]).map(k=>`<button class="qref" data-lcard="${esc(k)}">${esc(LIBM[k].title)}</button>`).join('')}</p>`:''}
    <p class="f2-src">Sources: ${c.sources.map(k=>esc(libSrc(k))).join(' · ')}.</p>
@@ -255,7 +256,7 @@ function libDrug(c){const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null
    <div class="f2-body"><p class="f2-bottom"><span class="sublbl">${esc(c.q)}</span>${esc(c.bottom)}</p>
     <h3 class="f2-h3">Using it</h3>${doses}
     <div class="f2-sh"><h3 class="f2-h3">What the guidelines say</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}
-    ${links.length?`<p class="f2-see"><span class="sublbl">Linked cards</span>${links.map(k=>`<button class="qref chip" data-lcard="${esc(k)}">${LIBM[k].kind==='drug'?'💊 ':'📖 '}${esc(LIBM[k].title)}</button>`).join('')}</p>`:''}</div>
+    ${links.length?`<p class="f2-see"><span class="sublbl">Linked cards</span>${links.map(k=>`<button class="qref chip" data-lcard="${esc(k)}">${LIBM[k].kind==='drug'?'💊 ':'📖 '}${esc(LIBM[k].title)}</button>`).join('')}</p>`:''}${abbrHtml(c)}</div>
    <div class="f2-rows">${rows}</div>
    <p class="f2-src">Sources: ${c.sources.map(k=>esc(libSrc(k))).join(' · ')}.</p>
    <p class="f2-src notproto">Study summary of adult doses, not a prescribing protocol: check your local formulary.</p>
@@ -329,7 +330,7 @@ const TERMS=[['DR-PROP','propofol'],['DR-NORA','noradrenaline|norepinephrine',nu
  ['DR-VANC','vancomycin',/(?:oral|enteral|rectal) $/i,['OI-BSI']],['DR-MERO','meropenem(?![-–])'],['DR-ADR','adrenaline|epinephrine',null,['DR-DEX']],['DR-DOBU','dobutamine'],['DR-HC','hydrocortisone'],['DR-LEV','levetiracetam']];
 const TRX=new RegExp('(?:'+TERMS.map(t=>'('+t[1]+')').join('|')+')(?![\\p{L}\\d])','giu');
 function linkWords(id){const root=app().querySelector('article.f2');if(!root)return;const done=new Set([id]);
-  const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.f2-open,.f2-keys,.f2-src,.f2-foot,.f2-see,.cflag,summary,button,a,svg,small,h3,.tag,.vb,.srcpill,.sublbl,[data-lcard],[data-trial]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.f2-open,.f2-keys,.f2-abbr,.f2-src,.f2-foot,.f2-see,.cflag,summary,button,a,svg,small,h3,.tag,.vb,.srcpill,.sublbl,[data-lcard],[data-trial]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const N=[];while(W.nextNode())N.push(W.currentNode);
   for(const n of N){const s=n.data;let at=0,fr=null;TRX.lastIndex=0;let m;while((m=TRX.exec(s))){const T=TERMS[m.slice(1).findIndex(x=>x!=null)],pre=s.slice(0,m.index);
       if(/[\p{L}\d]$/u.test(pre)||/[\p{L}][-–]$/u.test(pre)||(T[2]&&T[2].test(pre))||(T[3]&&T[3].includes(id))||done.has(T[0])||!LIBM[T[0]])continue;done.add(T[0]);fr=fr||document.createDocumentFragment();

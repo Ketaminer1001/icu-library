@@ -436,3 +436,9 @@ header nav button{flex:none}
 .f2-abbr{border-top:1px solid var(--line);padding:12px 0 14px}.f2-abbr dl{font-size:13.5px}
 @media (max-width:620px){.vis{padding:12px}.vtab{font-size:13px}.vtab th,.vtab td{padding:6px 3px}.vtab thead th{font-size:12px}.eqm{font-size:18px}.vtab.w5{font-size:12px}.vtab.w5 th,.vtab.w5 td{padding:5px 2px;overflow-wrap:anywhere}.vtab.w5 thead th{font-size:11px}}
 .f2-keys .kb .kv.long{font-size:15px;overflow-wrap:normal}
+
+/* Where am I? table on the Progress page (29 Dec 2026) */
+.wm-sum{margin:0 0 10px;max-width:70ch}.wm{width:100%;border-collapse:collapse}.wm th,.wm td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}.wm thead th{border-top:0;font-size:13px;color:var(--ink2);font-weight:600}
+.wm tbody th{font-weight:500;min-width:15em}.wm td{white-space:nowrap}.wm small{display:block;color:var(--ink3);font-size:12.5px}.wm .no,.wm tr.new td{color:var(--ink3)}.wm .meter{display:block;margin-top:4px;min-width:64px;height:5px}
+@media(max-width:760px){.wm thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wm,.wm tbody{display:block}.wm tbody tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px;padding:12px 14px;border-top:1px solid var(--line)}.wm tbody tr:first-child{border-top:0}.wm tbody th{grid-column:1/-1;padding:0;border:0;min-width:0}.wm td{padding:0;border:0;white-space:normal;font-size:14.5px}.wm td::before{content:attr(data-h);display:block;font-size:12px;color:var(--ink3)}.wm td:nth-of-type(4){grid-column:span 2}}
+.wm tbody th{color:var(--ink)}
