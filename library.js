@@ -200,7 +200,7 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
   const rows=[
    c.changed?det('What changed since '+(c.changed.y0||'2021'),`<span class="cpill${/unchanged/i.test(c.changed.pill||'')?' same':''}">${esc(c.changed.pill||'Changed')}</span>`,`<div class="chg2"><div class="panel pad"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y0||'2021')}</span>${esc(c.changed.from)}</div><div class="arrow">→</div><div class="panel pad now"><span class="sublbl">${esc(chgLbl(c))} ${esc(c.changed.y1||'2025')}</span>${esc(c.changed.to)}</div></div>`):'',
    c.compare&&c.compare.length?det('Other sources',cnum(c.compare.length+' source'+(c.compare.length===1?'':'s')),`<ul class="recs cmp">${c.compare.map(r=>`<li>${esc(r.text)}<small>${esc(libSrc(r.src))}</small></li>`).join('')}</ul>`):'',
-   det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`),
+   c.numbers.length?det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`):'',
    c.timeline?det('How the evidence developed',cnum(c.timeline.length+' steps'),`${timelineHtml(c.timeline)}<p class="fnote">Tap a trial to see its numbers and limitations.</p>`):'',
    c.forest?det('The trials side by side',cnum(nT+' result'+(nT===1?'':'s')),forestHtml(c.forest)):'',
    c.pearls&&c.pearls.length?det('Exam pearls',cnum(c.pearls.length),`<ul class="pearls">${c.pearls.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`):'',
@@ -245,7 +245,7 @@ function libDrug(c){const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null
    c.stop&&c.stop.length?det('Stopping and reversal',cnum(c.stop.length),li(c.stop)):'',
    c.trialbox&&ctx.TRM[c.trialbox.id]?det('The trial behind it',cnum(esc(c.trialbox.id)),trialBoxHtml(c.trialbox)):'',
    c.compare&&c.compare.length?det('Other sources',cnum(c.compare.length),`<ul class="recs cmp">${c.compare.map(r=>`<li>${esc(r.text)}<small>${esc(libSrc(r.src))}</small></li>`).join('')}</ul>`):'',
-   det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`),
+   c.numbers.length?det('All the numbers',cnum(c.numbers.length),`<div class="nums2">${c.numbers.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</div>`):'',
    c.pearls&&c.pearls.length?det('Exam pearls',cnum(c.pearls.length),li(c.pearls)):'',
    Q&&qs.length?det('Questions on this card',cnum(qs.length+(s.pct==null?'':' · '+s.pct+'%')),`<table class="stack"><thead><tr><th>Question</th><th>Type</th><th class="n">Your last</th></tr></thead><tbody>${qs.map(q=>`<tr><td><button class="qref" data-q="${esc(q.id)}">${esc(q.id)}</button> ${esc(q.topic)}</td><td>${q.basis==='textbook'?'Textbook':'Guideline'} · ${q.format==='A'?'A':'K′'}</td><td class="n">${Q.P(q.id)?Math.round(Q.P(q.id).last*100)+'%':'—'}</td></tr>`).join('')}</tbody></table>`):''].join('');
   paint(`${crumb(T,c.title)}
