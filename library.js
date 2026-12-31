@@ -105,7 +105,7 @@ function bind(){const A=app();if(FL)bindFlags(A);
   A.querySelectorAll('[data-ltab]').forEach(b=>b.onclick=()=>{LV.tab=b.dataset.ltab;view()});
   const s=A.querySelector('#lsearch');if(s)s.oninput=()=>{LV.q=s.value;const p=s.selectionStart;view();const n=app().querySelector('#lsearch');n.focus();n.setSelectionRange(p,p)}}
 
-const visText=v=>typeof v==='string'?[v]:v&&typeof v==='object'?Object.entries(v).flatMap(([k,x])=>['type','src','credit','id','kind'].includes(k)?[]:visText(x)):[];
+const visText=v=>typeof v==='string'?[v]:v&&typeof v==='object'?Object.entries(v).flatMap(([k,x])=>['type','src','credit','id','kind','svg','d','sec'].includes(k)?[]:visText(x)):[];
 const cardText=c=>[c.title,c.q,c.bottom,c.headline||'',...visText(c.visuals||[]),...(c.abbr||[]).flat(),...c.recs.map(r=>r.lead||''),...c.numbers.flat(),...c.recs.map(r=>r.text),...(c.compare||[]).map(r=>r.text),...(c.pearls||[]),...(c.timeline||[]).map(e=>e.label),c.cls||'',...(c.doses||[]).flatMap(d=>[d.use,d.dose,d.note||'']),...(c.mech||[]),...(c.harms||[]),...(c.monitor||[]),...(c.stop||[])].join(' ').toLowerCase();
 function view(st){if(st){LV.topic=st.topic||null;LV.card=st.card||null}
   if(!LIB.topics.length){app().innerHTML='<h2>Library</h2><p class="panel empty">The library could not be loaded.</p>';return}
@@ -125,17 +125,17 @@ const CHC=['#8E3A1C','#2F6B8F','#4E7A3A','#7A4E9A','#A0670F','#1F7A72','#9A3B5C'
 function chapterTree(){const T=LIB.topics.filter(t=>t.kind!=='drugs');const chs=[...new Set(T.map(t=>t.ch||'Other'))];
   const qline=cards=>{if(!Q)return '';const s=libStat([...new Set(cards.flatMap(id=>libQs(LIBM[id])))]);return `<span class="tq">${s.pct==null?'Not practised yet':'Your accuracy '+s.pct+'% ('+s.seen+'/'+s.n+')'}</span>`};
   return `<div class="chs">${chs.map((ch,i)=>{const ts=T.filter(t=>(t.ch||'Other')===ch);const n=ts.reduce((a,t)=>a+t.cards.length,0);const k='ch:'+ch;
-    return `<details class="chd panel" data-k="${esc(k)}" style="--cc:${CHC[i%CHC.length]}"${OPEN.has(k)?' open':''}><summary><span class="chb">${esc(ch)}</span><span class="cht"><b>${esc(ts.map(t=>t.title).join(' · '))}</b><small>${ts.length} subchapter${ts.length===1?'':'s'} · ${n} cards</small></span></summary><div class="chin">${ts.map(t=>{const tk='t:'+t.id;
-      return `<details class="tpd" data-k="${esc(tk)}"${OPEN.has(tk)?' open':''}><summary><i class="tdot" style="background:${esc((t.system||{}).c||'')||'var(--cc)'}"></i><b>${esc(t.title)}</b><small>${t.cards.length} cards</small>${qline(t.cards)}</summary><button class="linkb tov" data-ltopic="${esc(t.id)}">Topic overview: pathway, concept map, comparison ›</button><ul class="crows">${t.cards.map(id=>LIBM[id]).filter(Boolean).map(c=>`<li><button class="crow" data-lcard="${esc(c.id)}"><b>${esc(c.title)}</b><span>${esc(c.headline||c.bottom)}</span></button></li>`).join('')}</ul></details>`}).join('')}</div></details>`}).join('')}</div>`}
+    return `<details class="chd panel" data-k="${esc(k)}" style="--cc:${CHC[i%CHC.length]}"${OPEN.has(k)?' open':''}><summary><span class="chb">${esc(ch)}</span><span class="cht"><b>${esc((ch==='T'?'Single topics: ':'')+ts.map(t=>t.title).join(' · '))}</b><small>${ts.length} ${ch==='T'?'group':'subchapter'}${ts.length===1?'':'s'} · ${n} cards</small></span></summary><div class="chin">${ts.map(t=>{const tk='t:'+t.id;
+      return `<details class="tpd" data-k="${esc(tk)}"${OPEN.has(tk)?' open':''}><summary><i class="tdot" style="background:${esc((t.system||{}).c||'')||'var(--cc)'}"></i><b>${esc(t.title)}</b><small>${t.cards.length} cards</small>${qline(t.cards)}</summary><button class="linkb tov" data-ltopic="${esc(t.id)}">${t.kind==='cat'?'All cards of this group ›':'Topic overview: pathway, concept map, comparison ›'}</button><ul class="crows">${t.cards.map(id=>LIBM[id]).filter(Boolean).map(c=>`<li><button class="crow" data-lcard="${esc(c.id)}"><b>${esc(c.title)}</b><span>${esc(c.headline||c.bottom)}</span></button></li>`).join('')}</ul></details>`}).join('')}</div></details>`}).join('')}</div>`}
 function keepOpen(){app().querySelectorAll('details[data-k]').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k)}))}
 
 function libTopic(T){const cards=T.cards.map(id=>LIBM[id]);
   if(T.kind==='drugs'){paint(`${crumb(T,T.title)}<h2>${esc(T.title)}</h2><p class="lede">${esc(T.intro)}</p>${drugTiles(T)}`);bind();return}
   paint(`${crumb(T,T.title)}<h2>${esc(T.title)}</h2><p class="lede">${esc(T.intro)}</p>
   <h3>Cards</h3><div class="tiles">${cards.map(c=>{const s=Q?libStat(libQs(c)):null;return `<button class="tile" data-lcard="${esc(c.id)}" style="border-left-color:${esc((T.system||{}).c||'')}"><b>${esc(c.title)}</b><span class="th">${esc(c.headline||c.bottom)}</span>${Q?`<span>${s.n} questions${s.pct==null?'':' · '+s.pct+'%'}</span>`:''}</button>`}).join('')}</div>
-  <h3>The pathway at a glance</h3><div class="panel pad">${flowHtml(T.flow)}<p class="fnote">Steps with › open the matching card.</p></div>
+  ${T.flow?`<h3>The pathway at a glance</h3><div class="panel pad">${flowHtml(T.flow)}<p class="fnote">Steps with › open the matching card.</p></div>
   <h3>Concept map</h3><div class="panel pad"><p class="subt">${esc(T.concept.title)}</p>${conceptHtml(T.concept)}</div>
-  <h3>${esc(T.matrix.title)}</h3>${matrixHtml(T.matrix)}
+  <h3>${esc(T.matrix.title)}</h3>${matrixHtml(T.matrix)}`:''}
   ${cards.some(c=>c.changed)?`<h3>What changed: ${esc(T.changes_label||'ERC-ESICM')} 2021 → 2025</h3><div class="panel"><table class="stack chg"><thead><tr><th>Card</th><th>2021</th><th>2025</th></tr></thead><tbody>${cards.filter(c=>c.changed).map(c=>`<tr><td><button class="qref" data-lcard="${esc(c.id)}">${esc(c.title)}</button></td><td>${esc(c.changed.from)}</td><td>${esc(c.changed.to)}</td></tr>`).join('')}</tbody></table></div><p class="fnote">From ${esc(libSrc((T.changes_src||'PRC25').split(' ')[0]))}, Table 1, paraphrased.</p>`:''}
   ${Q?`<h3>Your mastery</h3>${masteryHtml(cards)}`:''}`);bind()}
 
@@ -181,9 +181,11 @@ function trialBoxHtml(B){const t=ctx.TRM[B.id];if(!t)return '';const yr=t.year?'
 function eqHtml(v){const tk=x=>typeof x==='string'?`<span>${esc(x)}</span>`:`<span class="fr2"><i>${esc(x.n)}</i><i>${esc(x.d)}</i></span>`;
   return `${v.rows.map(r=>`<div class="eqr"><div class="eqm"><b>${esc(r.l)}</b><span>=</span>${r.r.map(tk).join('')}</div>${r.s?`<small>${esc(r.s)}</small>`:''}</div>`).join('')}${v.legend?`<dl class="eql">${v.legend.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}`}
 const shortSrc=k=>esc(libSrc(k).replace(/ \(.*$/,'').replace(/, Ch \d+ .*$/,''));
+function sxHtml(c){return `<nav class="sx-nav" aria-label="Sections of this card">${c.sections.map(([k,h],i)=>`<button type="button" data-sx="${k}"><b>${i+1}</b> ${esc(h)}</button>`).join('')}</nav>`+c.sections.map(([k,h],i)=>{const V=(c.visuals||[]).filter(v=>v.sec===k),R=c.recs.filter(r=>r.sec===k);return `<section class="sx" id="sx-${k}"><h3 class="sx-h"><b>${i+1}</b>${esc(h)}</h3>${V.length?`<div class="f2-vis">${V.map(visHtml).join('')}</div>`:''}${R.length?knowHtml(R):''}</section>`}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sx]');if(b){const t=document.getElementById('sx-'+b.dataset.sx);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});
 function visHtml(v){const note=v.note?`<p class="fnote">${esc(v.note)}</p>`:'',src=v.src2?`<p class="vsrc">${[...new Set(v.src2.map(shortSrc))].join(' · ')}</p>`:'';let b='';
   if(v.type==='fig')return `<div class="vis"><h4>${esc(v.title)}</h4><div class="vimg qimg" data-src="${esc(v.src)}" data-alt="${esc(v.alt)}" role="img" aria-label="${esc(v.alt)}"></div><p class="fnote">${esc(v.caption)}. <span class="credit">${esc(v.credit)}</span></p>${src}</div>`;
-  if(v.type==='eq')b=eqHtml(v);if(v.type==='flow')b=flowHtml(v);
+  if(v.type==='svg')b=`<div class="sx-svg" role="img" aria-label="${esc(v.alt)}">${v.svg}</div>`;if(v.type==='traces')b=`<div class="sx-tr">${v.items.map(x=>`<figure><svg viewBox="0 0 160 66" aria-hidden="true"><line x1="0" x2="160" y1="62" y2="62" class="ax"/><line x1="0" x2="160" y1="22" y2="22" class="gd"/><path d="${esc(x.d)}" class="ok"/></svg><figcaption><b>${esc(x.h)}</b><span>${esc(x.t)}</span>${x.x?`<span class="do">${esc(x.x)}</span>`:''}</figcaption></figure>`).join('')}</div>`;if(v.type==='eq')b=eqHtml(v);if(v.type==='flow')b=flowHtml(v);
   if(v.type==='table')b=`<table class="vtab${v.cols.length>4?' w5':''}"><thead><tr>${v.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${esc(x)}</td>`:`<th>${esc(x)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
   if(v.type==='list')b=`<ol class="vlist${v.plain?' plain':''}">${v.items.map(x=>`<li><b>${esc(x.h)}</b>${x.t?`<span>${esc(x.t)}</span>`:''}${x.x?`<span class="vx2">${esc(x.x)}</span>`:''}</li>`).join('')}</ol>`;
   return `<div class="vis"><h4>${esc(v.title)}</h4>${b}${note}${src}</div>`}
@@ -214,8 +216,8 @@ function libCard(c){if(c.kind==='drug')return libDrug(c);const T=topicOf(c.id);c
    <div class="f2-body"><p class="f2-bottom"><span class="sublbl">${esc(c.title)}</span>${esc(c.bottom)}</p>
     ${c.flow?`<h3 class="f2-h3">Decision pathway</h3><div class="f2-panel">${flowHtml(c.flow)}</div>`:''}
     ${c.windows?`<h3 class="f2-h3">When each test counts</h3><div class="f2-panel">${windowsHtml(c.windows)}<p class="fnote">Bars show when the sign can be used; conclusions only at the assessment at ≥ 72 h.</p></div>`:''}
-    ${(c.visuals||[]).length?`<div class="f2-vis">${c.visuals.map(visHtml).join('')}</div>`:''}
-    ${c.layout==='know'?(c.split?[['What the guidelines say',c.recs.filter(r=>r.g)],['Other sources',c.recs.filter(r=>!r.g)]]:[['What to know',c.recs]]).filter(x=>x[1].length).map(([h,L])=>`<h3 class="f2-h3 know">${h}</h3>${knowHtml(L)}`).join(''):`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
+    ${!c.sections&&(c.visuals||[]).length?`<div class="f2-vis">${c.visuals.map(visHtml).join('')}</div>`:''}
+    ${c.sections?sxHtml(c):c.layout==='know'?(c.split?[['What the guidelines say',c.recs.filter(r=>r.g)],['Other sources',c.recs.filter(r=>!r.g)]]:[['What to know',c.recs]]).filter(x=>x[1].length).map(([h,L])=>`<h3 class="f2-h3 know">${h}</h3>${knowHtml(L)}`).join(''):`<div class="f2-sh"><h3 class="f2-h3">What the guideline says</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}`}
     ${c.figure&&c.figure.length?`<h3 class="f2-h3 f2-figh">On the monitor</h3><div class="f2-panel f2-figs">${c.figure.map(f=>Fig.html(f,'card')).join('')}</div>`:''}
     ${c.trialbox?trialBoxHtml(c.trialbox):''}
     ${abbrHtml(c)}</div>
@@ -255,7 +257,7 @@ function libDrug(c){const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null
    ${c.key?keyHtml(c.key):'<div class="f2-keys none"></div>'}
    <div class="f2-body"><p class="f2-bottom"><span class="sublbl">${esc(c.q)}</span>${esc(c.bottom)}</p>
     <h3 class="f2-h3">Using it</h3>${doses}
-    <div class="f2-sh"><h3 class="f2-h3">What the guidelines say</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}
+    <div class="f2-sh"><h3 class="f2-h3">${c.recs.some(r=>r.verb!=='note')?'What the guidelines say':'What to know'}</h3><span class="srcpill">${esc(libSrc(main))}</span></div>${recs}
     ${links.length?`<p class="f2-see"><span class="sublbl">Linked cards</span>${links.map(k=>`<button class="qref chip" data-lcard="${esc(k)}">${LIBM[k].kind==='drug'?'💊 ':'📖 '}${esc(LIBM[k].title)}</button>`).join('')}</p>`:''}${abbrHtml(c)}</div>
    <div class="f2-rows">${rows}</div>
    <p class="f2-src">Sources: ${c.sources.map(k=>esc(libSrc(k))).join(' · ')}.</p>
@@ -267,7 +269,7 @@ function libDrug(c){const T=topicOf(c.id);const qs=libQs(c),s=Q?libStat(qs):null
    Every card, subchapter and chapter has its own address in both apps: #<card id>, #<topic id>, #ch-<chapter>; home is ctx.home.
    Each history entry is numbered (history.state.ln), so Back/Forward know their limits and each entry keeps its reading place
    (scroll + opened rows). This listener is registered before the app's own hashchange listener, so stamp() runs first. */
-const CHN={C1:'Resuscitation and cardiac arrest',C2:'Shock, haemodynamic monitoring and vasoactive drugs',C3:'Sepsis, infection and antimicrobials',C4:'Respiratory failure, ventilation and ARDS',C5:'Fluids, electrolytes and acid–base',C6:'AKI and renal replacement therapy',C7:'Sedation, analgesia, delirium and recovery',C8:'Haematology, coagulation and transfusion',C9:'Nutrition, endocrine and metabolic',C10:'ICU pharmacology',C11:'Ethics, end of life, donation and brain death',C12:'Safety, organisation, transport and research',S1:'Neurocritical care',S2:'Cardiac ICU and cardiovascular emergencies',S3:'Trauma and burns',S4:'GI, liver and abdomen',S5:'Toxicology and environmental',S6:'Obstetric critical care',S7:'Paediatric critical care',S8:'Immunocompromised, oncology and transplant',S9:'Perioperative and surgical ICU',S10:'Procedures and bedside ultrasound'};
+const CHN={C1:'Resuscitation and cardiac arrest',C2:'Shock, haemodynamic monitoring and vasoactive drugs',C3:'Sepsis, infection and antimicrobials',C4:'Respiratory failure, ventilation and ARDS',C5:'Fluids, electrolytes and acid–base',C6:'AKI and renal replacement therapy',C7:'Sedation, analgesia, delirium and recovery',C8:'Haematology, coagulation and transfusion',C9:'Nutrition, endocrine and metabolic',C10:'ICU pharmacology',C11:'Ethics, end of life, donation and brain death',C12:'Safety, organisation, transport and research',S1:'Neurocritical care',S2:'Cardiac ICU and cardiovascular emergencies',S3:'Trauma and burns',S4:'GI, liver and abdomen',S5:'Toxicology and environmental',S6:'Obstetric critical care',S7:'Paediatric critical care',S8:'Immunocompromised, oncology and transplant',S9:'Perioperative and surgical ICU',S10:'Procedures and bedside ultrasound',T:'Single topics: conditions, tests and procedures'};
 const HOME=ctx.home,addr=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return ''}};
 const topics=()=>LIB.topics.filter(t=>t.kind!=='drugs');
 const has=h=>!!(LIBM[h]||LIB.topics.some(t=>t.id===h)||(h.startsWith('ch-')&&topics().some(t=>t.ch===h.slice(3))));
